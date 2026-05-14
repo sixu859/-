@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>智选未来 · 灵犀选课助手 | DeepSeek AI选科分析</title>
+    <!-- ECharts CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #eef2ff 0%, #d9e4f5 100%);
+            font-family: 'Inter', 'Segoe UI', 'PingFang SC', Roboto, system-ui, sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1a2c3e;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .hero h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(120deg, #0b2b44, #2c7da0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .hero .badge {
+            background: #fff2df;
+            padding: 6px 14px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            color: #c06d1f;
+            font-weight: 500;
+        }
+
+        .sub {
+            color: #2c5a74;
+            margin-top: 8px;
+            font-weight: 400;
+            border-left: 3px solid #2c7da0;
+            display: inline-block;
+            padding-left: 16px;
+        }
+
+        /* 两栏布局 */
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            padding: 1.8rem 1.5rem;
+            transition: all 0.2s;
+        }
+
+        .input-panel {
+            flex: 1.2;
+            min-width: 320px;
+        }
+
+        .result-panel {
+            flex: 2;
+            min-width: 360px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* 表单样式 */
+        .api-section {
+            background: #fef7e0;
+            border-radius: 1.5rem;
+            padding: 12px 20px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            justify-content: space-between;
+        }
+
+        .api-section label {
+            font-weight: 700;
+            color: #b45f06;
+        }
+
+        .api-input {
+            flex: 2;
+            display: flex;
+            gap: 10px;
+        }
+
+        .api-input input {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 48px;
+            border: 1px solid #ffcd94;
+            background: white;
+            font-family: 'SF Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .small-hint {
+            font-size: 0.7rem;
+            color: #aa7a3c;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #1e4a6e;
+            font-size: 0.95rem;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .score-item {
+            background: #f8fafc;
+            border-radius: 1.2rem;
+            padding: 6px 8px;
+            text-align: center;
+        }
+
+        .score-item span {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #2c6585;
+        }
+
+        .score-item input {
+            width: 100%;
+            padding: 10px 4px;
+            text-align: center;
+            border: 1px solid #cbdde9;
+            border-radius: 2rem;
+            background: white;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .interest-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .interest-tag {
+            background: #eef2ff;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.1s;
+            user-select: none;
+        }
+
+        .interest-tag.selected {
+            background: #2c7da0;
+            color: white;
+            box-shadow: 0 2px 6px rgba(44,125,160,0.3);
+        }
+
+        select, button {
+            font-size: 1rem;
+            border-radius: 48px;
+            padding: 10px 18px;
+            border: 1px solid #cbdde9;
+            background: white;
+        }
+
+        button {
+            background: #1f6392;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.2s;
+            margin-top: 8px;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:disabled {
+            background: #9bb7ce;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .radar-box {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 12px;
+        }
+
+        .suggestion-card {
+            background: #f0f6fe;
+            border-radius: 1.5rem;
+            padding: 1.4rem;
+        }
+
+        .badge-ai {
+            background: #d4e6f1;
+            color: #1f6392;
+            display: inline-block;
+            font-size: 0.7rem;
+            padding: 4px 12px;
+            border-radius: 30px;
+            margin-bottom: 12px;
+        }
+
+        .warning-box {
+            background: #fff1e6;
+            border-left: 5px solid #e67e22;
+            padding: 12px 18px;
+            border-radius: 20px;
+            margin-top: 18px;
+        }
+
+        .major-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .major-table th, .major-table td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #e2edf2;
+        }
+
+        progress {
+            width: 80px;
+            height: 8px;
+            border-radius: 10px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #5a7d9a;
+        }
+
+        @media (max-width: 780px) {
+            body { padding: 1rem; }
+            .score-grid { grid-template-columns: repeat(2,1fr); }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <h1>✨ 智选未来 · 灵犀选课助手 <span class="badge">DeepSeek 大模型驱动</span></h1>
+        <div class="sub">3+1+2 智能选科分析 · 雷达图诊断 · 专业匹配预测 · 零数据库</div>
+    </div>
+
+    <div class="dashboard">
+        <!-- 左侧输入区 -->
+        <div class="card input-panel">
+            <div class="api-section">
+                <span>🔑 DeepSeek API Key</span>
+                <div class="api-input">
+                    <input type="password" id="apiKeyInput" placeholder="sk-xxxxxxxxxxxxxxxx" value="">
+                </div>
+                <div class="small-hint"><a href="https://platform.deepseek.com/api_keys" target="_blank">获取免费Key</a> | 余额不足时充值10元可用千次</div>
+            </div>
+
+            <div class="form-group">
+                <label>📚 学生昵称</label>
+                <input type="text" id="studentName" placeholder="例: 小睿" value="小睿" style="width:100%; border-radius:40px; padding:10px 16px;">
+            </div>
+
+            <div class="form-group">
+                <label>📊 学科成绩 (语数英满分150，其余满分100)</label>
+                <div class="score-grid" id="scoreGrid"></div>
+            </div>
+
+            <div class="form-group">
+                <label>🎯 兴趣领域 (可多选)</label>
+                <div class="interest-group" id="interestContainer">
+                    <div data-interest="计算机/人工智能" class="interest-tag">💻 计算机/AI</div>
+                    <div data-interest="医学/生命科学" class="interest-tag">🧬 医学/生命科学</div>
+                    <div data-interest="工程/制造" class="interest-tag">⚙️ 工程/制造</div>
+                    <div data-interest="金融/经管" class="interest-tag">📊 金融/经管</div>
+                    <div data-interest="文学/教育" class="interest-tag">📖 文学/教育</div>
+                    <div data-interest="法学/公共事务" class="interest-tag">⚖️ 法学/公管</div>
+                    <div data-interest="艺术/设计" class="interest-tag">🎨 艺术设计</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>🎓 意向专业大类</label>
+                <select id="majorField">
+                    <option value="理工类">理工类 (计算机、电子、机械等)</option>
+                    <option value="医学类">医学类 (临床、药学、口腔)</option>
+                    <option value="文史哲类">文史哲类 (中文、历史、哲学)</option>
+                    <option value="经管法类">经管法类 (经济、金融、法学)</option>
+                    <option value="艺术教育类">艺术教育类 (设计、美术、师范)</option>
+                    <option value="不限/暂无明确">不限 / 探索中</option>
+                </select>
+            </div>
+
+            <button id="analyzeBtn">✨ 生成 AI 选课报告</button>
+            <p class="small-hint" style="margin-top: 12px; text-align:center;">⚡ 所有数据仅用于单次分析，不留存，隐私安全</p>
+        </div>
+
+        <!-- 右侧展示区 -->
+        <div class="result-panel">
+            <div class="radar-box">
+                <div id="radarChart" style="height: 320px; width: 100%;"></div>
+                <div style="font-size: 12px; text-align:center; color:#6c8fb0;">※ 成绩雷达图 (语数英原始150分制，其余100分制)</div>
+            </div>
+            <div class="card" id="suggestionPanel" style="padding: 1.2rem;">
+                <div style="text-align:center; color:#536e85;">🤖 配置API Key后，点击「生成 AI 选课报告」获得个性化选科方案</div>
+            </div>
+        </div>
+    </div>
+    <footer>
+        🤖 本分析结果由 DeepSeek 大模型生成 (AI生成内容)，仅供参考，最终选科请结合学校政策及自身实际。<br>
+        ⚠️ 系统遵循《生成式人工智能服务管理暂行办法》，标记“AI生成”
+    </footer>
+</div>
+
+<script>
+    // 科目定义（雷达图顺序）
+    const SUBJECTS_FULL = ["语文", "数学", "英语", "物理", "历史", "化学", "生物", "地理", "政治"];
+    // 满分映射：语数英150，其他100
+    const MAX_SCORES = {
+        "语文": 150, "数学": 150, "英语": 150,
+        "物理": 100, "历史": 100, "化学": 100, "生物": 100, "地理": 100, "政治": 100
+    };
+
+    // 动态生成成绩输入框
+    function buildScoreInputs() {
+        const container = document.getElementById("scoreGrid");
+        container.innerHTML = "";
+        for (let sub of SUBJECTS_FULL) {
+            const maxVal = MAX_SCORES[sub];
+            const defaultValue = (sub === "语文" || sub === "数学" || sub === "英语") ? 105 : 70;
+            const div = document.createElement("div");
+            div.className = "score-item";
+            div.innerHTML = `<span>${sub} (满分${maxVal})</span>
+                            <input type="number" id="score_${sub}" value="${defaultValue}" min="0" max="${maxVal}" step="1">`;
+            container.appendChild(div);
+        }
+        // 给一些示范数据：让演示丰富一点
+        if(document.getElementById("score_物理")) document.getElementById("score_物理").value = 82;
+        if(document.getElementById("score_化学")) document.getElementById("score_化学").value = 78;
+        if(document.getElementById("score_生物")) document.getElementById("score_生物").value = 85;
+        if(document.getElementById("score_地理")) document.getElementById("score_地理").value = 70;
+    }
+
+    // 获取成绩对象
+    function getScoresObject() {
+        let scores = {};
+        for (let sub of SUBJECTS_FULL) {
+            let input = document.getElementById(`score_${sub}`);
+            let val = parseInt(input.value);
+            if (isNaN(val)) val = MAX_SCORES[sub] * 0.6;
+            val = Math.min(MAX_SCORES[sub], Math.max(0, val));
+            scores[sub] = val;
+        }
+        return scores;
+    }
+
+    // 获取选中的兴趣
+    function getSelectedInterests() {
+        let selected = [];
+        document.querySelectorAll('.interest-tag.selected').forEach(el => {
+            selected.push(el.getAttribute('data-interest'));
+        });
+        return selected.length ? selected : ["综合 / 探索型"];
+    }
+
+    // 兴趣标签交互
+    function initInterestToggle() {
+        const tags = document.querySelectorAll('.interest-tag');
+        tags.forEach(tag => {
+            tag.addEventListener('click', () => {
+                tag.classList.toggle('selected');
+            });
+        });
+        // 默认选中两个常见兴趣便于演示
+        const defaultInterests = ["计算机/人工智能", "工程/制造"];
+        tags.forEach(tag => {
+            if(defaultInterests.includes(tag.getAttribute('data-interest'))) {
+                tag.classList.add('selected');
+            }
+        });
+    }
+
+    // 构建提示词（强制 JSON 输出）
+    function buildPrompt(studentName, scoresObj, interests, majorField) {
+        let scoreDesc = "";
+        for(let s of SUBJECTS_FULL) {
+            scoreDesc += `${s}${scoresObj[s]}分，`;
+        }
+        const interestStr = interests.join("、");
+        return `你是一位资深新高考选科规划师，熟悉“3+1+2”模式（物理/历史必选其一，再从化学/生物/地理/政治中选两门）。根据学生资料，输出合法JSON（不要任何额外标记，只输出JSON）。
+学生：${studentName}
+成绩：${scoreDesc}（语文数学英语满分150，其余100）
+兴趣倾向：${interestStr}
+意向专业大类：${majorField}
+
+要求生成如下JSON结构：
+{
+  "radar_data": {
+    "indicator": ${JSON.stringify(SUBJECTS_FULL)},
+    "value": [语文分数,数学分数,英语分数,物理分数,历史分数,化学分数,生物分数,地理分数,政治分数]
+  },
+  "recommendations": {
+    "core_choice": "物理 或 历史 (唯一推荐)",
+    "elective_subjects": ["学科A","学科B"],
+    "reason": "根据成绩优势和兴趣，详细解释为什么推荐该组合及对未来专业的支撑"
+  },
+  "major_match": [
+    {"major": "具体专业名", "match_rate": 92},
+    {"major": "具体专业名", "match_rate": 85},
+    {"major": "具体专业名", "match_rate": 78}
+  ],
+  "warnings": ["选科提醒1", "提醒2"]
+}
+约束：radar_data.value必须与输入成绩一致。major_match给出3~4个合适专业及匹配度（0-100整数）。warnings至少一条（如成绩波动、竞争激烈等）。只输出纯JSON。`;
+    }
+
+    let radarChart = null;
+
+    function renderRadarChart(indicator, values) {
+        if(radarChart) radarChart.dispose();
+        const dom = document.getElementById("radarChart");
+        radarChart = echarts.init(dom);
+        radarChart.setOption({
+            title: { show: false },
+            tooltip: { trigger: 'item' },
+            radar: {
+                indicator: indicator.map(name => ({ name: name, max: (name==="语文"||name==="数学"||name==="英语") ? 150 : 100 })),
+                shape: 'circle',
+                center: ['50%', '50%'],
+                radius: '65%',
+                name: { textStyle: { fontSize: 10, fontWeight: '500' } }
+            },
+            series: [{
+                type: 'radar',
+                data: [{ value: values, name: '学科能力', areaStyle: { color: 'rgba(44,125,160,0.2)' }, lineStyle: { color: '#1f6392', width: 2 }, itemStyle: { color: '#0f5b82' } }]
+            }]
+        });
+    }
+
+    // 显示分析结果
+    function displayResult(data) {
+        const radar = data.radar_data;
+        if(radar && radar.indicator && radar.value && radar.value.length===9) {
+            renderRadarChart(radar.indicator, radar.value);
+        } else {
+            // 降级直接绘制原始成绩
+            const scores = getScoresObject();
+            const values = SUBJECTS_FULL.map(s => scores[s]);
+            renderRadarChart(SUBJECTS_FULL, values);
+        }
+        const rec = data.recommendations || { core_choice: "物理", elective_subjects: ["化学","生物"], reason: "依据成绩与兴趣综合判断" };
+        const majors = data.major_match || [{ major:"计算机科学与技术", match_rate:86},{ major:"电子信息工程", match_rate:80},{ major:"自动化", match_rate:75}];
+        const warnings = data.warnings || ["选科需结合学校开设的走班组合及自身学习负担"];
+
+        let html = `
+            <div style="margin-bottom: 12px;"><span class="badge-ai">🧠 AI 生成 · 选科方案</span></div>
+            <div style="background:#E9F0F5; border-radius:1.2rem; padding:1rem; margin-bottom:1rem;">
+                <h3 style="margin:0 0 8px 0;">🎯 首选科目 · ${rec.core_choice}</h3>
+                <p style="font-size:1.2rem; font-weight:bold;">📚 再选组合：${(rec.elective_subjects || []).join(' + ')}</p>
+                <p style="margin-top:10px;">💬 ${rec.reason}</p>
+            </div>
+            <div>
+                <div class="badge-ai" style="margin-bottom:8px;">🎓 专业匹配度预测 (AI分析)</div>
+                <table class="major-table">
+                    <thead><tr><th>专业方向</th><th>匹配度</th></tr></thead>
+                    <tbody>
+                        ${majors.map(m => `<tr><td>${m.major}</td><td><progress value="${m.match_rate}" max="100" style="width:100px;"></progress> ${m.match_rate}%</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>
+            <div class="warning-box">
+                ⚠️ 温馨提示：<br> ${warnings.map(w => `• ${w}`).join('<br>')}
+            </div>
+            <div style="font-size:0.7rem; margin-top:12px; text-align:right;">🤖 内容由DeepSeek大模型生成 | 仅供参考</div>
+        `;
+        document.getElementById("suggestionPanel").innerHTML = html;
+    }
+
+    function showError(message) {
+        document.getElementById("suggestionPanel").innerHTML = `
+            <div style="background:#ffe6e5; border-radius:1.5rem; padding:1.2rem; color:#b91c1c;">
+                ❌ 分析失败：${message}<br>
+                请检查 API Key 有效性、账户余额或网络设置。
+            </div>`;
+        // 保留基础雷达图至少显示成绩
+        const scores = getScoresObject();
+        const vals = SUBJECTS_FULL.map(s => scores[s]);
+        renderRadarChart(SUBJECTS_FULL, vals);
+    }
+
+    async function callDeepSeekAPI(apiKey, studentName, scoresObj, interests, majorField) {
+        const prompt = buildPrompt(studentName, scoresObj, interests, majorField);
+        const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+                model: "deepseek-chat",
+                messages: [
+                    { role: "system", content: "你是一个选课规划专家，必须输出合法JSON且只输出JSON对象，不要附加任何解释。" },
+                    { role: "user", content: prompt }
+                ],
+                response_format: { type: "json_object" },
+                temperature: 0.3,
+                max_tokens: 1200
+            })
+        });
+
+        if (!response.ok) {
+            let errorText = await response.text();
+            let errorMsg = `HTTP ${response.status}`;
+            if (response.status === 402) {
+                errorMsg = `402 账户余额不足 (Insufficient Balance) → 请至 platform.deepseek.com 充值，最低10元可用数千次调用。`;
+            } else if (response.status === 401) {
+                errorMsg = `401 API Key 无效，请检查 Key 是否正确。`;
+            } else {
+                try {
+                    const errJson = JSON.parse(errorText);
+                    errorMsg = errJson.error?.message || errorText;
+                } catch(e) { errorMsg = errorText; }
+            }
+            throw new Error(errorMsg);
+        }
+        const data = await response.json();
+        const content = data.choices[0].message.content;
+        // 清洗可能的markdown
+        let cleanJson = content.trim();
+        if (cleanJson.startsWith("```json")) cleanJson = cleanJson.replace(/```json/g, "").replace(/```/g, "");
+        if (cleanJson.startsWith("```")) cleanJson = cleanJson.replace(/```/g, "");
+        const parsed = JSON.parse(cleanJson);
+        return parsed;
+    }
+
+    // 主流程
+    document.getElementById("analyzeBtn").addEventListener("click", async () => {
+        const apiKey = document.getElementById("apiKeyInput").value.trim();
+        if (!apiKey) {
+            alert("请填写有效的 DeepSeek API Key（可免费获取）");
+            return;
+        }
+        const studentName = document.getElementById("studentName").value.trim() || "同学";
+        const scores = getScoresObject();
+        const interests = getSelectedInterests();
+        const majorField = document.getElementById("majorField").options[document.getElementById("majorField").selectedIndex]?.text || "理工类";
+
+        const btn = document.getElementById("analyzeBtn");
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = "⏳ AI 深度分析中 ...";
+        document.getElementById("suggestionPanel").innerHTML = `<div style="text-align:center; padding:2rem;">🤖 正在调用 DeepSeek 大模型，结合成绩与兴趣生成选科策略...</div>`;
+
+        try {
+            const result = await callDeepSeekAPI(apiKey, studentName, scores, interests, majorField);
+            displayResult(result);
+        } catch (err) {
+            console.error(err);
+            let friendlyMsg = err.message;
+            if (friendlyMsg.includes("402") || friendlyMsg.includes("Insufficient Balance")) {
+                friendlyMsg = "DeepSeek API 余额不足，请前往 platform.deepseek.com 充值（最低10元可用数千次）。新用户有免费额度。";
+            } else if (friendlyMsg.includes("401")) {
+                friendlyMsg = "API Key 无效，请检查是否复制正确。";
+            } else if (friendlyMsg.includes("fetch")) {
+                friendlyMsg = "网络错误，请确认可以访问 api.deepseek.com (可能需要代理或网络正常)";
+            }
+            showError(friendlyMsg);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    });
+
+    // 初始化
+    buildScoreInputs();
+    initInterestToggle();
+    // 默认绘制成绩雷达图 (使用初始成绩)
+    const defaultScores = getScoresObject();
+    const defaultVals = SUBJECTS_FULL.map(s => defaultScores[s]);
+    renderRadarChart(SUBJECTS_FULL, defaultVals);
+    document.getElementById("suggestionPanel").innerHTML = `<div style="text-align:center; color:#5f7f9e;">✨ 填写成绩及兴趣，配置 API Key 后点击「生成 AI 选课报告」获得 DeepSeek 智能选科方案。</div>`;
+</script>
+</body>
+</html>
